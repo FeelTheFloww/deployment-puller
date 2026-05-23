@@ -1,45 +1,72 @@
 #!/bin/sh
 set -eu
 
-REPO_URL="${GIT_REPO_URL:?GIT_REPO_URL manquant}"
-BRANCH="${GIT_BRANCH:-main}"
+IMAGE_REF="${IMAGE_REF:?IMAGE_REF manquant}"
+CONTAINER_NAME="${CONTAINER_NAME:-monitoring-server}"
+HOST_PORT="${HOST_PORT:-8000}"
+CONTAINER_PORT="${CONTAINER_PORT:-8000}"
 INTERVAL="${PULL_INTERVAL:-300}"
-IMAGE_NAME="${IMAGE_NAME:-monitoring-server}"
-REPO_DIR="/repo"
-APP_DIR="${APP_DIR:-monitoring_server}"
-BUILD_CONTEXT="${BUILD_CONTEXT:-$REPO_DIR/$APP_DIR}"
-DOCKERFILE_PATH="${DOCKERFILE_PATH:-$BUILD_CONTEXT/Dockerfile}"
+DEFAULT_REGISTRY_HOST=${IMAGE_REF%%/*}
+case "$DEFAULT_REGISTRY_HOST" in
+    *.*|*:*|localhost) : ;;
+    *) DEFAULT_REGISTRY_HOST="" ;;
+esac
+REGISTRY_HOST="${REGISTRY_HOST:-$DEFAULT_REGISTRY_HOST}"
 
-echo "==> Démarrage"
-echo "    Repo       : $REPO_URL"
-echo "    Branche    : $BRANCH"
-echo "    Intervalle : ${INTERVAL}s"
-echo "    Context    : $BUILD_CONTEXT"
-echo "    Dockerfile : $DOCKERFILE_PATH"
-
-if [ ! -d "$REPO_DIR/.git" ]; then
-    echo "==> Clone initial"
-    git clone --branch "$BRANCH" "$REPO_URL" "$REPO_DIR"
+if [ -n "${REGISTRY_USERNAME:-}" ] && [ -n "${REGISTRY_PASSWORD:-}" ]; then
+    if [ -n "$REGISTRY_HOST" ]; then
+        echo "==> Connexion au registre $REGISTRY_HOST"
+        printf '%s\n' "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" -u "$REGISTRY_USERNAME" --password-stdin
+    else
+        echo "==> REGISTRY_HOST absent, login ignoré"
+    fi
 fi
 
-if [ ! -f "$DOCKERFILE_PATH" ]; then
-    echo "Erreur: Dockerfile introuvable à $DOCKERFILE_PATH"
-    exit 1
+image_id() {
+    docker image inspect --format '{{.Id}}' "$IMAGE_REF" 2>/dev/null || true
+}
+
+recreate_container() {
+    echo "==> Redémarrage de $CONTAINER_NAME"
+    docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
+    docker run -d \
+        --name "$CONTAINER_NAME" \
+        --restart unless-stopped \
+        -p "$HOST_PORT:$CONTAINER_PORT" \
+        "$IMAGE_REF"
+}
+
+echo "==> Démarrage"
+echo "    Image      : $IMAGE_REF"
+echo "    Conteneur  : $CONTAINER_NAME"
+echo "    Port hôte  : $HOST_PORT"
+echo "    Port cont. : $CONTAINER_PORT"
+echo "    Intervalle : ${INTERVAL}s"
+
+BEFORE=$(image_id)
+docker pull "$IMAGE_REF"
+AFTER=$(image_id)
+
+if [ -z "$BEFORE" ] || [ "$BEFORE" != "$AFTER" ] || ! docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
+    recreate_container
+else
+    echo "==> Image inchangée, conteneur déjà à jour"
 fi
 
 while true; do
     echo ""
     echo "==> [$(date '+%H:%M:%S')] Pull"
 
-    BEFORE=$(git -C "$REPO_DIR" rev-parse HEAD)
-    git -C "$REPO_DIR" pull --ff-only origin "$BRANCH"
-    AFTER=$(git -C "$REPO_DIR" rev-parse HEAD)
+    BEFORE=$(image_id)
+    docker pull "$IMAGE_REF"
+    AFTER=$(image_id)
 
     if [ "$BEFORE" != "$AFTER" ]; then
-        echo "==> Nouveau commit: $AFTER"
-        echo "==> Build de l'image: $IMAGE_NAME:latest"
-        docker build -t "$IMAGE_NAME:latest" -f "$DOCKERFILE_PATH" "$BUILD_CONTEXT"
-        echo "==> Build terminé"
+        echo "==> Nouvelle image détectée"
+        recreate_container
+    elif ! docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
+        echo "==> Conteneur absent, recréation"
+        recreate_container
     else
         echo "==> Pas de changement"
     fi

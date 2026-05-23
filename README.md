@@ -1,7 +1,7 @@
-# Pull & Build automatique
+# Pull d'image automatique
 
 Ce dossier contient un seul container qui boucle en continu :
-`git pull` → si le repo change → `docker build`.
+`docker pull` → si l'image change → redémarrage du conteneur applicatif.
 
 ## Le plus simple
 
@@ -10,7 +10,7 @@ Ce dossier contient un seul container qui boucle en continu :
 cp .env.example .env
 ```
 
-2. Éditer `.env` avec l'URL GitLab et, si besoin, le dossier du projet à builder.
+2. Éditer `.env` avec l'image Docker à suivre et, si besoin, les identifiants du registre.
 
 3. Lancer :
 ```sh
@@ -33,13 +33,14 @@ docker logs -f repo-puller
 
 | Variable | Rôle | Défaut |
 |---|---|---|
-| `GIT_REPO_URL` | URL du repo GitLab | requis |
-| `GIT_BRANCH` | Branche à suivre | `main` |
+| `IMAGE_REF` | Image Docker à suivre | requis |
+| `CONTAINER_NAME` | Nom du conteneur applicatif | `monitoring-server` |
+| `HOST_PORT` | Port exposé sur l'hôte | `8000` |
+| `CONTAINER_PORT` | Port exposé dans le conteneur | `8000` |
 | `PULL_INTERVAL` | Temps entre deux pulls | `300` |
-| `IMAGE_NAME` | Nom de l'image construite | `monitoring-server` |
-| `APP_DIR` | Dossier du projet dans le repo | `monitoring_server` |
-| `BUILD_CONTEXT` | Chemin de build Docker | `/repo/$APP_DIR` |
-| `DOCKERFILE_PATH` | Dockerfile à utiliser | `/repo/$APP_DIR/Dockerfile` |
+| `REGISTRY_HOST` | Hôte du registre Docker | vide |
+| `REGISTRY_USERNAME` | Utilisateur du registre | vide |
+| `REGISTRY_PASSWORD` | Mot de passe du registre | vide |
 
 ## Important
 
@@ -48,7 +49,13 @@ Le container a besoin de Docker du serveur :
 -v /var/run/docker.sock:/var/run/docker.sock
 ```
 
-Si le repo est privé, ajoute aussi ta clé SSH :
-```sh
--v ~/.ssh:/root/.ssh:ro
+Si l'image est privée, renseigne aussi les variables `REGISTRY_*`.
+
+Exemple pour GitLab Container Registry :
+
+```env
+IMAGE_REF=registry.gitlab.com/yourgroup/yourproject/app:latest
+REGISTRY_HOST=registry.gitlab.com
+REGISTRY_USERNAME=your-username
+REGISTRY_PASSWORD=your-token
 ```

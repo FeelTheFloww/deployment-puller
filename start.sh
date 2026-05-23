@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$SCRIPT_DIR"
+
 if [ ! -f .env ]; then
     echo "Erreur: crée d'abord .env avec cp .env.example .env"
     exit 1
