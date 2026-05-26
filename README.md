@@ -46,7 +46,6 @@ Chaque service est défini par un groupe de 4 variables numérotées (`SERVICE_1
 | Service | Image | Port |
 |---------|-------|------|
 | `monitoring-server` | `parzyval54/monitoring_server:latest` | `8000` |
-| `monitoring-dashboard` | `parzyval54/monitoring_dashboard:latest` | `8050` |
 
 ---
 
