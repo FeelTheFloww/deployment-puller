@@ -65,7 +65,7 @@ check_and_update() {
 get_service_indices() {
     i=1
     while true; do
-        eval "_img=\${SERVICE_${i}_IMAGE:-}"
+        _img=$(printenv "SERVICE_${i}_IMAGE" || true)
         if [ -z "$_img" ]; then
             break
         fi
@@ -76,19 +76,19 @@ get_service_indices() {
 
 echo "==> Démarrage — intervalle : ${INTERVAL}s"
 for idx in $(get_service_indices); do
-    eval "_image=\${SERVICE_${idx}_IMAGE}"
-    eval "_name=\${SERVICE_${idx}_NAME:-service-${idx}}"
-    eval "_hport=\${SERVICE_${idx}_HOST_PORT:-800${idx}}"
-    eval "_cport=\${SERVICE_${idx}_CONTAINER_PORT:-$_hport}"
+    _image=$(printenv "SERVICE_${idx}_IMAGE")
+    _name=$(printenv "SERVICE_${idx}_NAME" || echo "service-${idx}")
+    _hport=$(printenv "SERVICE_${idx}_HOST_PORT" || echo "800${idx}")
+    _cport=$(printenv "SERVICE_${idx}_CONTAINER_PORT" || echo "$_hport")
     echo "    Service $idx : $_image → $_name ($_hport:$_cport)"
 done
 
 # Premier pull au démarrage
 for idx in $(get_service_indices); do
-    eval "_image=\${SERVICE_${idx}_IMAGE}"
-    eval "_name=\${SERVICE_${idx}_NAME:-service-${idx}}"
-    eval "_hport=\${SERVICE_${idx}_HOST_PORT:-800${idx}}"
-    eval "_cport=\${SERVICE_${idx}_CONTAINER_PORT:-$_hport}"
+    _image=$(printenv "SERVICE_${idx}_IMAGE")
+    _name=$(printenv "SERVICE_${idx}_NAME" || echo "service-${idx}")
+    _hport=$(printenv "SERVICE_${idx}_HOST_PORT" || echo "800${idx}")
+    _cport=$(printenv "SERVICE_${idx}_CONTAINER_PORT" || echo "$_hport")
     check_and_update "$_image" "$_name" "$_hport" "$_cport"
 done
 
@@ -97,8 +97,14 @@ while true; do
     echo ""
     echo "==> [$(date '+%H:%M:%S')] Pull"
     for idx in $(get_service_indices); do
-        eval "_image=\${SERVICE_${idx}_IMAGE}"
-        eval "_name=\${SERVICE_${idx}_NAME:-service-${idx}}"
+        _image=$(printenv "SERVICE_${idx}_IMAGE")
+        _name=$(printenv "SERVICE_${idx}_NAME" || echo "service-${idx}")
+        _hport=$(printenv "SERVICE_${idx}_HOST_PORT" || echo "800${idx}")
+        _cport=$(printenv "SERVICE_${idx}_CONTAINER_PORT" || echo "$_hport")
+        check_and_update "$_image" "$_name" "$_hport" "$_cport"
+    done
+    sleep "$INTERVAL"
+done
         eval "_hport=\${SERVICE_${idx}_HOST_PORT:-800${idx}}"
         eval "_cport=\${SERVICE_${idx}_CONTAINER_PORT:-$_hport}"
         check_and_update "$_image" "$_name" "$_hport" "$_cport"
