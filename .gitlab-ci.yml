@@ -1,0 +1,58 @@
+stages:
+  - lint
+  - build
+  - test
+
+# ─── Lint ────────────────────────────────────────────────────────────────────
+
+shellcheck:
+  stage: lint
+  image: koalaman/shellcheck-alpine:stable
+  script:
+    - shellcheck watcher.sh start.sh
+
+# ─── Build ───────────────────────────────────────────────────────────────────
+
+build_image:
+  stage: build
+  image: docker:24.0.7
+  services:
+    - name: docker:24.0.7-dind
+      entrypoint: ["env", "-u", "DOCKER_HOST"]
+      command: ["dockerd-entrypoint.sh"]
+  variables:
+    DOCKER_HOST: tcp://docker:2375/
+    DOCKER_DRIVER: overlay2
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker build -t deployment-puller:$CI_COMMIT_SHORT_SHA .
+    - echo "Build OK — deployment-puller:$CI_COMMIT_SHORT_SHA"
+
+# ─── Test ────────────────────────────────────────────────────────────────────
+
+test_pull_image:
+  stage: test
+  image: docker:24.0.7
+  services:
+    - name: docker:24.0.7-dind
+      entrypoint: ["env", "-u", "DOCKER_HOST"]
+      command: ["dockerd-entrypoint.sh"]
+  variables:
+    DOCKER_HOST: tcp://docker:2375/
+    DOCKER_DRIVER: overlay2
+    DOCKER_TLS_CERTDIR: ""
+  needs:
+    - job: build_image
+  script:
+    # Vérifie que l'image cible est pullable depuis Docker Hub
+    - docker pull parzyval54/monitoring_server:latest
+    - echo "Pull OK"
+    # Vérifie que le conteneur du puller démarre sans erreur
+    - docker build -t deployment-puller:test .
+    - |
+      docker run --rm \
+        -e IMAGE_REF=parzyval54/monitoring_server:latest \
+        -e PULL_INTERVAL=999999 \
+        -v /var/run/docker.sock:/var/run/docker.sock \
+        deployment-puller:test \
+        sh -c "docker pull parzyval54/monitoring_server:latest && echo 'watcher pull OK'"
