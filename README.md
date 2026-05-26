@@ -1,61 +1,74 @@
-# Pull d'image automatique
+# deployment-puller
 
-Ce dossier contient un seul container qui boucle en continu :
-`docker pull` → si l'image change → redémarrage du conteneur applicatif.
+Conteneur qui surveille une image Docker Hub et redémarre automatiquement le serveur dès qu'une nouvelle version est publiée.
 
-## Le plus simple
+**Flux :** `docker pull` toutes les N secondes → si l'image a changé → `docker rm` + `docker run` du conteneur applicatif.
 
-1. Copier la config :
+---
+
+## 🚀 Quick Start
+
+**1. Copier et éditer la config :**
+
 ```sh
 cp .env.example .env
 ```
 
-2. Éditer `.env` avec l'image Docker à suivre et, si besoin, les identifiants du registre.
+Le fichier `.env.example` est déjà configuré pour suivre `parzyval54/monitoring_server:latest` (image publique, aucun login nécessaire).
 
-3. Lancer :
+**2. Lancer le puller :**
+
 ```sh
 ./start.sh
 ```
 
-## Arrêter
+C'est tout. Le puller vérifie une nouvelle image toutes les 5 minutes (configurable) et redémarre le serveur si besoin.
 
-```sh
-docker rm -f repo-puller
-```
+---
 
-## Logs
-
-```sh
-docker logs -f repo-puller
-```
-
-## Variables
+## ⚙️ Configuration
 
 | Variable | Rôle | Défaut |
 |---|---|---|
-| `IMAGE_REF` | Image Docker à suivre | requis |
+| `IMAGE_REF` | Image Docker à surveiller | `parzyval54/monitoring_server:latest` |
 | `CONTAINER_NAME` | Nom du conteneur applicatif | `monitoring-server` |
 | `HOST_PORT` | Port exposé sur l'hôte | `8000` |
-| `CONTAINER_PORT` | Port exposé dans le conteneur | `8000` |
-| `PULL_INTERVAL` | Temps entre deux pulls | `300` |
-| `REGISTRY_HOST` | Hôte du registre Docker | vide |
-| `REGISTRY_USERNAME` | Utilisateur du registre | vide |
-| `REGISTRY_PASSWORD` | Mot de passe du registre | vide |
+| `CONTAINER_PORT` | Port dans le conteneur | `8000` |
+| `PULL_INTERVAL` | Secondes entre deux pulls | `300` |
+| `REGISTRY_HOST` | Hôte du registre (si privé) | vide |
+| `REGISTRY_USERNAME` | Login registre (si privé) | vide |
+| `REGISTRY_PASSWORD` | Token registre (si privé) | vide |
 
-## Important
+---
 
-Le container a besoin de Docker du serveur :
+## 🛠️ Commandes utiles
+
+```sh
+# Arrêter le puller
+docker rm -f repo-puller
+
+# Suivre les logs en temps réel
+docker logs -f repo-puller
+```
+
+---
+
+## ⚠️ Prérequis
+
+Le conteneur doit avoir accès au socket Docker de l'hôte (déjà configuré dans `start.sh`) :
+
 ```sh
 -v /var/run/docker.sock:/var/run/docker.sock
 ```
 
-Si l'image est privée, renseigne aussi les variables `REGISTRY_*`.
+---
 
-Exemple pour GitLab Container Registry :
+## 🔄 CI/CD
 
-```env
-IMAGE_REF=registry.gitlab.com/yourgroup/yourproject/app:latest
-REGISTRY_HOST=registry.gitlab.com
-REGISTRY_USERNAME=your-username
-REGISTRY_PASSWORD=your-token
-```
+Le pipeline GitLab CI exécute automatiquement :
+
+| Stage | Job | Description |
+|-------|-----|-------------|
+| `lint` | `shellcheck` | Vérifie la syntaxe et les bonnes pratiques des scripts shell |
+| `build` | `build_image` | Construit l'image Docker du puller |
+| `test` | `test_pull_image` | Vérifie que l'image `parzyval54/monitoring_server:latest` est pullable et que le puller démarre correctement |
