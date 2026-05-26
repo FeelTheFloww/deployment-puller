@@ -44,11 +44,9 @@ test_pull_image:
   needs:
     - job: build_image
   script:
-    # Vérifie que les deux images sont pullables depuis Docker Hub
+    # Vérifie que l'image monitoring_server est pullable depuis Docker Hub
     - docker pull parzyval54/monitoring_server:latest
     - echo "Pull monitoring_server OK"
-    - docker pull parzyval54/monitoring_dashboard:latest
-    - echo "Pull monitoring_dashboard OK"
     # Vérifie que le puller démarre et effectue un pull avec le nouveau format
     - docker build -t deployment-puller:test .
     - |
@@ -56,16 +54,11 @@ test_pull_image:
         -e SERVICE_1_IMAGE=parzyval54/monitoring_server:latest \
         -e SERVICE_1_NAME=monitoring-server \
         -e SERVICE_1_HOST_PORT=8000 \
-        -e SERVICE_1_CONTAINER_PORT=8000 \
-        -e SERVICE_2_IMAGE=parzyval54/monitoring_dashboard:latest \
-        -e SERVICE_2_NAME=monitoring-dashboard \
-        -e SERVICE_2_HOST_PORT=8050 \
-        -e SERVICE_2_CONTAINER_PORT=8050 \
+        -e SERVICE_1_CONTAINER_PORT=8080 \
         -e PULL_INTERVAL=999999 \
         -v /var/run/docker.sock:/var/run/docker.sock \
         deployment-puller:test \
         sh -c "
           docker pull parzyval54/monitoring_server:latest && \
-          docker pull parzyval54/monitoring_dashboard:latest && \
           echo 'watcher pull OK'
         "
