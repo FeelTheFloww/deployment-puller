@@ -105,9 +105,3 @@ while true; do
     done
     sleep "$INTERVAL"
 done
-        eval "_hport=\${SERVICE_${idx}_HOST_PORT:-800${idx}}"
-        eval "_cport=\${SERVICE_${idx}_CONTAINER_PORT:-$_hport}"
-        check_and_update "$_image" "$_name" "$_hport" "$_cport"
-    done
-    sleep "$INTERVAL"
-done
