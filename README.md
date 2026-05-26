@@ -28,16 +28,25 @@ C'est tout. Le puller vérifie une nouvelle image toutes les 5 minutes (configur
 
 ## ⚙️ Configuration
 
+Chaque service est défini par un groupe de 4 variables numérotées (`SERVICE_1_`, `SERVICE_2_`, etc.). Tu peux en ajouter autant que nécessaire.
+
 | Variable | Rôle | Défaut |
 |---|---|---|
-| `IMAGE_REF` | Image Docker à surveiller | `parzyval54/monitoring_server:latest` |
-| `CONTAINER_NAME` | Nom du conteneur applicatif | `monitoring-server` |
-| `HOST_PORT` | Port exposé sur l'hôte | `8000` |
-| `CONTAINER_PORT` | Port dans le conteneur | `8000` |
+| `SERVICE_n_IMAGE` | Image Docker à surveiller | requis |
+| `SERVICE_n_NAME` | Nom du conteneur | `service-n` |
+| `SERVICE_n_HOST_PORT` | Port exposé sur l'hôte | `800n` |
+| `SERVICE_n_CONTAINER_PORT` | Port dans le conteneur | `=HOST_PORT` |
 | `PULL_INTERVAL` | Secondes entre deux pulls | `300` |
 | `REGISTRY_HOST` | Hôte du registre (si privé) | vide |
 | `REGISTRY_USERNAME` | Login registre (si privé) | vide |
 | `REGISTRY_PASSWORD` | Token registre (si privé) | vide |
+
+**Services préconfigurés dans `.env.example` :**
+
+| Service | Image | Port |
+|---------|-------|------|
+| `monitoring-server` | `parzyval54/monitoring_server:latest` | `8000` |
+| `monitoring-dashboard` | `parzyval54/monitoring_dashboard:latest` | `8050` |
 
 ---
 
