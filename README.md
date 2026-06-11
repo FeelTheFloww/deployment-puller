@@ -2,6 +2,8 @@
 
 **English** | [Français](README.fr.md)
 
+![Shell](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnubash&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white) ![GitLab CI](https://img.shields.io/badge/GitLab_CI-FC6D26?logo=gitlab&logoColor=white)
+
 > 🎓 Team project — DevOps course, Télécom Saint-Étienne (IMT Mines-Télécom). Mirrored from the school's GitLab.
 
 A lightweight, watchtower-style container that watches a Docker Hub image and automatically redeploys the application whenever a new version is published.
@@ -50,3 +52,12 @@ The container needs access to the host's Docker socket (already set up in `start
 ## 🔄 CI
 
 The GitLab CI pipeline runs `shellcheck` linting, builds the puller image, and verifies the watched image is pullable and the puller starts correctly.
+
+---
+
+## 🗺️ Possible improvements
+
+- [ ] Digest-based change detection instead of pull-and-compare
+- [ ] Automatic rollback on failed health check
+- [ ] Multi-registry support (GHCR, GitLab registry)
+- [ ] Notification hooks on redeploy
