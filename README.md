@@ -1,82 +1,52 @@
 # deployment-puller
 
-Conteneur qui surveille une image Docker Hub et redémarre automatiquement le serveur dès qu'une nouvelle version est publiée.
+**English** | [Français](README.fr.md)
 
-**Flux :** `docker pull` toutes les N secondes → si l'image a changé → `docker rm` + `docker run` du conteneur applicatif.
+> 🎓 Team project — DevOps course, Télécom Saint-Étienne (IMT Mines-Télécom). Mirrored from the school's GitLab.
 
----
+A lightweight, watchtower-style container that watches a Docker Hub image and automatically redeploys the application whenever a new version is published.
 
-## 🚀 Quick Start
+**Flow:** `docker pull` every N seconds → if the image changed → `docker rm` + `docker run` of the application container.
 
-**1. Copier et éditer la config :**
-
-```sh
-cp .env.example .env
-```
-
-Le fichier `.env.example` est déjà configuré pour suivre `parzyval54/monitoring_server:latest` (image publique, aucun login nécessaire).
-
-**2. Lancer le puller :**
+## 🚀 Quick start
 
 ```sh
+cp .env.example .env   # already configured to track parzyval54/monitoring_server:latest
 ./start.sh
 ```
 
-C'est tout. Le puller vérifie une nouvelle image toutes les 5 minutes (configurable) et redémarre le serveur si besoin.
-
----
+That's it. The puller checks for a new image every 5 minutes (configurable) and restarts the server when needed.
 
 ## ⚙️ Configuration
 
-Chaque service est défini par un groupe de 4 variables numérotées (`SERVICE_1_`, `SERVICE_2_`, etc.). Tu peux en ajouter autant que nécessaire.
+Each service is defined by a numbered group of variables (`SERVICE_1_`, `SERVICE_2_`, …). Add as many as you need.
 
-| Variable | Rôle | Défaut |
+| Variable | Role | Default |
 |---|---|---|
-| `SERVICE_n_IMAGE` | Image Docker à surveiller | requis |
-| `SERVICE_n_NAME` | Nom du conteneur | `service-n` |
-| `SERVICE_n_HOST_PORT` | Port exposé sur l'hôte | `800n` |
-| `SERVICE_n_CONTAINER_PORT` | Port dans le conteneur | `=HOST_PORT` |
-| `PULL_INTERVAL` | Secondes entre deux pulls | `300` |
-| `REGISTRY_HOST` | Hôte du registre (si privé) | vide |
-| `REGISTRY_USERNAME` | Login registre (si privé) | vide |
-| `REGISTRY_PASSWORD` | Token registre (si privé) | vide |
+| `SERVICE_n_IMAGE` | Docker image to watch | required |
+| `SERVICE_n_NAME` | Container name | `service-n` |
+| `SERVICE_n_HOST_PORT` | Port exposed on the host | `800n` |
+| `SERVICE_n_CONTAINER_PORT` | Port inside the container | `=HOST_PORT` |
+| `PULL_INTERVAL` | Seconds between pulls | `300` |
+| `REGISTRY_HOST` | Registry host (if private) | empty |
+| `REGISTRY_USERNAME` | Registry login (if private) | empty |
+| `REGISTRY_PASSWORD` | Registry token (if private) | empty |
 
-**Services préconfigurés dans `.env.example` :**
-
-| Service | Image | Port |
-|---------|-------|------|
-| `monitoring-server` | `parzyval54/monitoring_server:latest` | `8000` |
-
----
-
-## 🛠️ Commandes utiles
+## 🛠️ Useful commands
 
 ```sh
-# Arrêter le puller
-docker rm -f repo-puller
-
-# Suivre les logs en temps réel
-docker logs -f repo-puller
+docker rm -f repo-puller      # stop the puller
+docker logs -f repo-puller    # follow logs
 ```
 
----
+## ⚠️ Requirements
 
-## ⚠️ Prérequis
-
-Le conteneur doit avoir accès au socket Docker de l'hôte (déjà configuré dans `start.sh`) :
+The container needs access to the host's Docker socket (already set up in `start.sh`):
 
 ```sh
 -v /var/run/docker.sock:/var/run/docker.sock
 ```
 
----
+## 🔄 CI
 
-## 🔄 CI/CD
-
-Le pipeline GitLab CI exécute automatiquement :
-
-| Stage | Job | Description |
-|-------|-----|-------------|
-| `lint` | `shellcheck` | Vérifie la syntaxe et les bonnes pratiques des scripts shell |
-| `build` | `build_image` | Construit l'image Docker du puller |
-| `test` | `test_pull_image` | Vérifie que l'image `parzyval54/monitoring_server:latest` est pullable et que le puller démarre correctement |
+The GitLab CI pipeline runs `shellcheck` linting, builds the puller image, and verifies the watched image is pullable and the puller starts correctly.
